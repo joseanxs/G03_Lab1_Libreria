@@ -20,4 +20,37 @@ const create = async (req, res, next) => {
   }
 };
 
-module.exports = { create };
+const list = async (req, res, next) => {
+  try {
+    res.json(await bookReviewService.list(req.query));
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getById = async (req, res, next) => {
+  try {
+    res.json(await bookReviewService.getById(req.params.id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+const update = async (req, res, next) => {
+  try {
+    res.json(await bookReviewService.update(req.params.id, req.body));
+  } catch (err) {
+    handleError(err, res, next);
+  }
+};
+
+const remove = async (req, res, next) => {
+  try {
+    await bookReviewService.remove(req.params.id);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { create, list, getById, update, remove };
