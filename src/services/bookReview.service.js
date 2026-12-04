@@ -1,4 +1,4 @@
-const BookReview = require("../models/bookReview");
+const bookReviewRepository = require("../repositories/bookReview.repository");
 const HttpError = require("../utils/httpError");
 
 // Campos que el cliente puede enviar al crear (helpfulVotes y replies se llenan por otras operaciones)
@@ -10,8 +10,6 @@ const LIMITE_MAXIMO = 50;
 const pick = (origen = {}) =>
   Object.fromEntries(CAMPOS_PERMITIDOS.filter((c) => origen[c] !== undefined).map((c) => [c, origen[c]]));
 
-const create = async (body) => BookReview.create(pick(body));
-
 const enteroPositivo = (valor, campo, maximo = Number.MAX_SAFE_INTEGER) => {
   const numero = typeof valor === "string" && /^\d+$/.test(valor) ? Number(valor) : NaN;
   if (!Number.isSafeInteger(numero) || numero < 1 || numero > maximo) {
@@ -21,7 +19,18 @@ const enteroPositivo = (valor, campo, maximo = Number.MAX_SAFE_INTEGER) => {
   return numero;
 };
 
-const list = async (query) => {
+const validarId = (id) => {
+  if (!/^[a-f\d]{24}$/i.test(id)) throw new HttpError(400, "Id de reseña inválido");
+};
+
+const verificarAutorizacion = (review, actor) => {
+  if (!actor) return;
+  if (review.user?.userId !== actor.id && actor.role !== "ADMIN") {
+    throw new HttpError(403, "No tienes permisos para modificar o eliminar esta reseña");
+  }
+};
+
+const buildQuery = (query) => {
   const { bookId, minRating, maxRating, sort = "-createdAt" } = query;
   const page = enteroPositivo(query.page ?? "1", "page");
   const limit = enteroPositivo(query.limit ?? "10", "limit", LIMITE_MAXIMO);
@@ -44,43 +53,48 @@ const list = async (query) => {
     }
   }
 
+  return {
+    filter,
+    sort: { [sortField]: direction, _id: direction },
+    page,
+    limit,
+    skip,
+  };
+};
+
+const create = async (body) => bookReviewRepository.create(pick(body));
+
+const list = async (query) => {
+  const { filter, sort, page, limit, skip } = buildQuery(query);
   const [data, total] = await Promise.all([
-    BookReview.find(filter).sort({ [sortField]: direction, _id: direction }).skip(skip).limit(limit),
-    BookReview.countDocuments(filter),
+    bookReviewRepository.findPage({ filter, sort, skip, limit }),
+    bookReviewRepository.count(filter),
   ]);
   return { data, total, page, limit, pages: Math.ceil(total / limit) };
 };
 
-const validarId = (id) => {
-  if (!/^[a-f\d]{24}$/i.test(id)) throw new HttpError(400, "Id de reseña inválido");
-};
-
 const getById = async (id) => {
   validarId(id);
-  const review = await BookReview.findById(id);
+  const review = await bookReviewRepository.findById(id);
   if (!review) throw new HttpError(404, "Reseña no encontrada");
   return review;
 };
 
-const update = async (id, body) => {
+const update = async (id, body, actor) => {
   const review = await getById(id);
+  verificarAutorizacion(review, actor);
   const campos = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [];
   if (campos.length === 0) throw new HttpError(400, "Envía al menos un campo editable");
   const campoProhibido = campos.find((campo) => !CAMPOS_EDITABLES.has(campo));
   if (campoProhibido !== undefined) throw new HttpError(400, `Campo no editable: ${campoProhibido}`);
-  review.set(body);
-  try {
-    return await review.save();
-  } catch (error) {
-    if (error.name === "DocumentNotFoundError") throw new HttpError(404, "Reseña no encontrada");
-    throw error;
-  }
+  return bookReviewRepository.save(review, body);
 };
 
-const remove = async (id) => {
-  validarId(id);
-  const review = await BookReview.findByIdAndDelete(id);
-  if (!review) throw new HttpError(404, "Reseña no encontrada");
+const remove = async (id, actor) => {
+  const review = await getById(id);
+  verificarAutorizacion(review, actor);
+  const deleted = await bookReviewRepository.deleteById(id);
+  if (!deleted) throw new HttpError(404, "Reseña no encontrada");
 };
 
 module.exports = { create, list, getById, update, remove };

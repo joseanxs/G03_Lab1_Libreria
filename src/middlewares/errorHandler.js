@@ -69,6 +69,36 @@ const fromPrisma = (err, req) => {
     return null;
 };
 
+// Traduce los errores conocidos de Mongoose a { status, body }
+const fromMongoose = (err) => {
+    if (err.name === "ValidationError" && err.errors && typeof err.errors === "object") {
+        const errors = Object.entries(err.errors).map(([campo, e]) => ({
+            field: campo,
+            message: e.name === "CastError" ? `El valor '${e.value}' no es válido para ${campo}` : e.message,
+        }));
+        return {
+            status: 400,
+            body: { message: "Datos inválidos", errors },
+        };
+    }
+
+    if (err.name === "DocumentNotFoundError") {
+        return {
+            status: 404,
+            body: { error: "Not Found", message: "Registro no encontrado" },
+        };
+    }
+
+    if (err.name === "CastError") {
+        return {
+            status: 400,
+            body: { error: "Bad Request", message: `El valor '${err.value}' no es válido para ${err.path}` },
+        };
+    }
+
+    return null;
+};
+
 // 404 para rutas que no existen (registrar ANTES de errorHandler)
 const notFound = (req, res) => {
     res.status(404).json({
@@ -87,6 +117,12 @@ const errorHandler = (err, req, res, next) => {
         return res
             .status(mapped.status)
             .json({ error: mapped.error, message: mapped.message });
+    }
+
+    const mongooseMapped = fromMongoose(err);
+
+    if (mongooseMapped) {
+        return res.status(mongooseMapped.status).json(mongooseMapped.body);
     }
 
     // Errores con status propio (401, 403, etc.) lanzados desde middlewares/controladores

@@ -1,5 +1,6 @@
 const { Router } = require("express");
 const bookReviewController = require("../controllers/bookReview.controller");
+const { optionalAuthenticateToken } = require("../middlewares/auth");
 
 const router = Router();
 
@@ -9,7 +10,7 @@ router.route("/")
 
 router.route("/:id")
   .get(bookReviewController.getById)
-  .patch(bookReviewController.update)
-  .delete(bookReviewController.remove);
+  .patch(optionalAuthenticateToken, bookReviewController.update)
+  .delete(optionalAuthenticateToken, bookReviewController.remove);
 
 module.exports = router;
