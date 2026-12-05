@@ -1,0 +1,670 @@
+{
+  "info": {
+    "name": "G03_LabU2_Hito4",
+    "description": "CRUD de reseñas de Librería Sapientia Logos. Crea tres documentos de prueba, verifica filtros, orden, paginación y operaciones por id, y elimina los documentos creados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Preparación",
+      "item": [
+        {
+          "name": "01 · Crear la reseña con 5 estrellas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const bookId = 1000000000 + Math.floor(Math.random() * 999999999);",
+                  "pm.collectionVariables.set(\"bookId\", String(bookId));",
+                  "pm.collectionVariables.set(\"otherBookId\", String(bookId + 1));",
+                  "[\"reviewHighId\", \"reviewLowId\", \"otherReviewId\"].forEach(key => pm.collectionVariables.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const review = pm.response.json();",
+                  "  if (/^[a-f\\d]{24}$/i.test(review._id) && review.bookId === Number(pm.collectionVariables.get(\"bookId\"))) {",
+                  "    pm.collectionVariables.set(\"reviewHighId\", review._id);",
+                  "  }",
+                  "}",
+                  "pm.test(\"Guarda el id de la reseña creada\", () => pm.expect(pm.collectionVariables.get(\"reviewHighId\")).to.match(/^[a-f\\d]{24}$/i));",
+                  "pm.test(\"Serializa el virtual stars\", () => pm.expect(pm.response.json().stars).to.eql(\"5 de 5\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{bookId}},\n  \"bookTitle\": \"Libro de prueba de Postman\",\n  \"user\": {\n    \"userId\": 2,\n    \"name\": \"Ana Pérez\"\n  },\n  \"rating\": 5,\n  \"readingFormat\": \"FISICO\",\n  \"comment\": \"Reseña de prueba del CRUD del hito 4.\",\n  \"tags\": [\n    \" CLASICO \",\n    \"clasico\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "02 · Crear otra reseña del mismo libro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const review = pm.response.json();",
+                  "  if (/^[a-f\\d]{24}$/i.test(review._id) && review.bookId === Number(pm.collectionVariables.get(\"bookId\"))) {",
+                  "    pm.collectionVariables.set(\"reviewLowId\", review._id);",
+                  "  }",
+                  "}",
+                  "pm.test(\"Guarda el id de la reseña creada\", () => pm.expect(pm.collectionVariables.get(\"reviewLowId\")).to.match(/^[a-f\\d]{24}$/i));",
+                  "pm.test(\"Serializa el virtual stars\", () => pm.expect(pm.response.json().stars).to.eql(\"2 de 5\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{bookId}},\n  \"bookTitle\": \"Libro de prueba de Postman\",\n  \"user\": {\n    \"userId\": 2,\n    \"name\": \"Ana Pérez\"\n  },\n  \"rating\": 2,\n  \"readingFormat\": \"FISICO\",\n  \"comment\": \"Reseña de prueba del CRUD del hito 4.\",\n  \"tags\": [\n    \" CLASICO \",\n    \"clasico\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "03 · Crear una reseña de otro libro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const review = pm.response.json();",
+                  "  if (/^[a-f\\d]{24}$/i.test(review._id) && review.bookId === Number(pm.collectionVariables.get(\"otherBookId\"))) {",
+                  "    pm.collectionVariables.set(\"otherReviewId\", review._id);",
+                  "  }",
+                  "}",
+                  "pm.test(\"Guarda el id de la reseña creada\", () => pm.expect(pm.collectionVariables.get(\"otherReviewId\")).to.match(/^[a-f\\d]{24}$/i));",
+                  "pm.test(\"Serializa el virtual stars\", () => pm.expect(pm.response.json().stars).to.eql(\"5 de 5\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{otherBookId}},\n  \"bookTitle\": \"Libro de prueba de Postman\",\n  \"user\": {\n    \"userId\": 2,\n    \"name\": \"Ana Pérez\"\n  },\n  \"rating\": 5,\n  \"readingFormat\": \"FISICO\",\n  \"comment\": \"Reseña de prueba del CRUD del hito 4.\",\n  \"tags\": [\n    \" CLASICO \",\n    \"clasico\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listado, filtros y orden",
+      "item": [
+        {
+          "name": "04 · Primera página ordenada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Devuelve el contrato de paginación\", () => pm.expect(result).to.have.all.keys(\"data\", \"total\", \"page\", \"limit\", \"pages\"));",
+                  "pm.test(\"Página 1 de 2 con una reseña\", () => {",
+                  "  pm.expect([result.page, result.limit, result.total, result.pages]).to.eql([1, 1, 2, 2]);",
+                  "  pm.expect(result.data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Ordena por calificación y filtra por libro\", () => pm.expect(result.data[0]._id).to.eql(pm.collectionVariables.get(\"reviewHighId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&sort=-rating&page=1&limit=1"
+          }
+        },
+        {
+          "name": "05 · Segunda página ordenada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Devuelve el contrato de paginación\", () => pm.expect(result).to.have.all.keys(\"data\", \"total\", \"page\", \"limit\", \"pages\"));",
+                  "pm.test(\"Página 2 de 2 con una reseña\", () => {",
+                  "  pm.expect([result.page, result.limit, result.total, result.pages]).to.eql([2, 1, 2, 2]);",
+                  "  pm.expect(result.data).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"Ordena por calificación y filtra por libro\", () => pm.expect(result.data[0]._id).to.eql(pm.collectionVariables.get(\"reviewLowId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&sort=-rating&page=2&limit=1"
+          }
+        },
+        {
+          "name": "06 · Filtrar por libro y rango de calificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Cuenta solo la reseña del libro dentro del rango\", () => {",
+                  "  pm.expect([result.page, result.limit, result.total, result.pages]).to.eql([1, 10, 1, 1]);",
+                  "  pm.expect(result.data.map(review => review._id)).to.eql([pm.collectionVariables.get(\"reviewHighId\")]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&minRating=3&maxRating=5"
+          }
+        },
+        {
+          "name": "07 · Orden predeterminado por fecha descendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve primero la reseña más reciente\", () => {",
+                  "  const ids = pm.response.json().data.map(review => review._id);",
+                  "  pm.expect(ids).to.eql([pm.collectionVariables.get(\"reviewLowId\"), pm.collectionVariables.get(\"reviewHighId\")]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}"
+          }
+        },
+        {
+          "name": "08 · Rechazar orden no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&sort=-bookTitle"
+          }
+        },
+        {
+          "name": "09 · Rechazar página inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&page=0"
+          }
+        },
+        {
+          "name": "10 · Rechazar límite no entero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&limit=1.5"
+          }
+        },
+        {
+          "name": "11 · Rechazar límite superior al máximo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&limit=51"
+          }
+        },
+        {
+          "name": "12 · Rechazar rango invertido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}&minRating=5&maxRating=2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulta y edición por id",
+      "item": [
+        {
+          "name": "13 · Consultar una reseña por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Entrega la reseña solicitada\", () => pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get(\"reviewHighId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}"
+          }
+        },
+        {
+          "name": "14 · Rechazar id mal formado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/id-invalido"
+          }
+        },
+        {
+          "name": "15 · Responder por id inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/000000000000000000000000"
+          }
+        },
+        {
+          "name": "16 · Editar campos permitidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const review = pm.response.json();",
+                  "pm.test(\"Actualiza calificación y virtual\", () => pm.expect([review.rating, review.stars]).to.eql([4, \"4 de 5\"]));",
+                  "pm.test(\"Ejecuta pre(validate) al normalizar etiquetas\", () => pm.expect(review.tags).to.eql([\"lectura\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Comentario actualizado mediante PATCH para el hito 4.\",\n  \"tags\": [\n    \" Lectura \",\n    \"lectura\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 · Rechazar calificación inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Informa el error del campo rating\", () => pm.expect(pm.response.json().errors.map(error => error.field)).to.include(\"rating\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "18 · Rechazar campos fuera de la lista blanca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Identifica el campo protegido\", () => pm.expect(pm.response.json().message).to.include(\"bookId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 17,\n  \"rating\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "19 · Comprobar que persistió el PATCH válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Los PATCH rechazados no cambiaron los datos\", () => {",
+                  "  const review = pm.response.json();",
+                  "  pm.expect(review.bookId).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+                  "  pm.expect(review.rating).to.eql(4);",
+                  "  pm.expect(review.comment).to.eql(\"Comentario actualizado mediante PATCH para el hito 4.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrado y limpieza",
+      "item": [
+        {
+          "name": "20 · Eliminar la reseña editada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}"
+          }
+        },
+        {
+          "name": "21 · Comprobar que ya no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}"
+          }
+        },
+        {
+          "name": "22 · Eliminar otra vez devuelve 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewHighId}}"
+          }
+        },
+        {
+          "name": "23 · Eliminar la otra reseña del libro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{reviewLowId}}"
+          }
+        },
+        {
+          "name": "24 · Eliminar la reseña del otro libro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}/{{otherReviewId}}"
+          }
+        },
+        {
+          "name": "25 · Verificar el listado vacío",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La colección limpió sus reseñas de prueba\", () => pm.expect(pm.response.json()).to.eql({ data: [], total: 0, page: 1, limit: 10, pages: 0 }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/{{recurso}}?bookId={{bookId}}"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "recurso",
+      "value": "book-reviews"
+    }
+  ]
+}

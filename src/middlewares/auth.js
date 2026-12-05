@@ -13,10 +13,22 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
+// Si viene Authorization: Bearer <token>, valida el JWT y pobla req.user; si no viene, continúa
+const optionalAuthenticateToken = (req, res, next) => {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return next();
+
+    jwt.verify(token, process.env.JWT_SECRET, (err, payload) => {
+        if (err) return next(new HttpError(403, "Token inválido o expirado"));
+        req.user = payload;
+        next();
+    });
+};
+
 // Permite el paso solo a los roles indicados. Va DESPUÉS de authenticateToken
 const requireRole = (...roles) => (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role))
         return next(new HttpError(403, "No tienes permisos para realizar esta acción"));
     next();
 };
-module.exports = { authenticateToken, requireRole };
+module.exports = { authenticateToken, optionalAuthenticateToken, requireRole };
