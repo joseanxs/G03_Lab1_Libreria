@@ -2,7 +2,7 @@ const bookReviewService = require("../services/bookReview.service");
 
 const create = async (req, res, next) => {
   try {
-    const review = await bookReviewService.create(req.body);
+    const review = await bookReviewService.create(req.body, req.user);
     res.status(201).json(review);
   } catch (err) {
     next(err);
@@ -12,6 +12,14 @@ const create = async (req, res, next) => {
 const list = async (req, res, next) => {
   try {
     res.json(await bookReviewService.list(req.query));
+  } catch (err) {
+    next(err);
+  }
+};
+
+const listByBook = async (req, res, next) => {
+  try {
+    res.json(await bookReviewService.listByBook(req.params.id, req.query));
   } catch (err) {
     next(err);
   }
@@ -42,4 +50,4 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { create, list, getById, update, remove };
+module.exports = { create, list, listByBook, getById, update, remove };

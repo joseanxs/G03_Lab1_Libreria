@@ -1,6 +1,6 @@
 const prisma = require("../db/prisma");
 const HttpError = require("../utils/httpError");
-
+const bookReviewRepository = require("../repositories/bookReview.repository");
 const list = () => prisma.book.findMany({ orderBy: { id: "asc" } });
 
 const FIELDS = ["title", "author", "price", "available", "stock"];
@@ -85,12 +85,38 @@ const update = async (id, data) => {
 };
 
 const remove = async (id) => {
-  const { count } = await prisma.book.deleteMany({ where: { id } });
+  // 1) PostgreSQL primero: es la base que puede rechazar (FK → 409)
+  let count;
+  try {
+    ({ count } = await prisma.book.deleteMany({ where: { id } }));
+  } catch (err) {
+    if (err.code === "P2003")
+      throw new HttpError(409, "No se puede eliminar: el libro tiene pedidos o reseñas asociadas");
+    throw err;
+  }
   if (count === 0) throw new HttpError(404, "Libro no encontrado");
+
+  // 2) MongoDB después (idempotente: si falla se puede reintentar)
+  try {
+    await bookReviewRepository.deleteManyByBookId(id);
+  } catch (err) {
+    console.error(`Reseñas huérfanas del libro ${id}: reintentar deleteManyByBookId`, err);
+  }
 };
 
 const removeAll = async () => {
-  await prisma.book.deleteMany();
+  try {
+    await prisma.book.deleteMany();
+  } catch (err) {
+    if (err.code === "P2003")
+      throw new HttpError(409, "No se puede eliminar: hay libros con pedidos o reseñas asociadas");
+    throw err;
+  }
+  try {
+    await bookReviewRepository.deleteAll();
+  } catch (err) {
+    console.error("Reseñas huérfanas tras removeAll", err);
+  }
 };
 
 const createMany = (items) =>

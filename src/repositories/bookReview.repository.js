@@ -17,6 +17,24 @@ const save = (review, changes) => {
 
 const deleteById = (id) => BookReview.findByIdAndDelete(id);
 
+// Resumen de un libro en UNA consulta: total, promedio y conteo por calificación
+const statsByBook = async (bookId) => {
+  const [result] = await BookReview.aggregate([
+    { $match: { bookId } },
+    {
+      $facet: {
+        summary: [{ $group: { _id: null, total: { $sum: 1 }, average: { $avg: "$rating" } } }],
+        byRating: [{ $group: { _id: "$rating", count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
+      },
+    },
+  ]);
+  return result;
+};
+
+const deleteManyByBookId = async (bookId) => (await BookReview.deleteMany({ bookId })).deletedCount;
+
+const deleteAll = async () => (await BookReview.deleteMany({})).deletedCount;
+
 module.exports = {
   create,
   findPage,
@@ -24,4 +42,7 @@ module.exports = {
   findById,
   save,
   deleteById,
+  statsByBook,
+  deleteManyByBookId,
+  deleteAll,
 };
