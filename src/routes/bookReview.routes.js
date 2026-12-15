@@ -1,9 +1,13 @@
 const { Router } = require("express");
 const bookReviewController = require("../controllers/bookReview.controller");
 const interactionController = require("../controllers/interaction.controller");
+const statsController = require("../controllers/stats.controller");
 const { authenticateToken } = require("../middlewares/auth");
 
 const router = Router();
+
+// Taller U2 · Tarjeta B: declarar /stats/monthly ANTES de /:id para que no se interprete como ObjectId
+router.get("/stats/monthly", statsController.monthlyStats);
 
 router.route("/")
   .get(bookReviewController.list)
