@@ -8,23 +8,30 @@ const esEntero = {
   message: (props) => `${props.value} no es un número entero`,
 };
 
+// Taller U2 · Tarjeta A: subdocumento embebido con su propio _id
 const replySchema = new mongoose.Schema(
   {
-    authorName: { type: String, required: [true, "El autor de la respuesta es obligatorio"], trim: true },
-    role: {
-      type: String,
-      required: [true, "El rol de la respuesta es obligatorio"],
-      enum: { values: ["ADMIN", "CLIENTE"], message: "El rol '{VALUE}' no es válido (use ADMIN o CLIENTE)" },
+    userId: {
+      type: Number,
+      required: [true, "El id del usuario es obligatorio"],
+      min: [1, "El id del usuario debe ser mayor o igual a 1"],
+      validate: esEntero,
     },
-    message: {
+    author: {
       type: String,
-      required: [true, "El mensaje de la respuesta es obligatorio"],
+      required: [true, "El autor de la respuesta es obligatorio"],
       trim: true,
-      minlength: [1, "El mensaje de la respuesta no puede estar vacío"],
+    },
+    text: {
+      type: String,
+      required: [true, "El texto de la respuesta es obligatorio"],
+      trim: true,
+      minlength: [3, "La respuesta debe tener al menos 3 caracteres"],
+      maxlength: [300, "La respuesta admite máximo 300 caracteres"],
     },
     createdAt: { type: Date, default: Date.now },
   },
-  { _id: false }
+  { id: false }
 );
 
 const bookReviewSchema = new mongoose.Schema(
@@ -99,6 +106,7 @@ const bookReviewSchema = new mongoose.Schema(
       ],
     },
     helpfulVotes: { type: Number, default: 0, min: [0, "Los votos no pueden ser negativos"] },
+    helpfulBy: { type: [Number], default: [] },
     replies: { type: [replySchema], default: [] },
   },
   {
@@ -111,9 +119,14 @@ const bookReviewSchema = new mongoose.Schema(
 );
 
 bookReviewSchema.index({ bookId: 1, createdAt: -1, _id: -1 });
+bookReviewSchema.index({ helpfulVotes: -1, _id: -1 });
 
 bookReviewSchema.virtual("stars").get(function () {
   return `${this.rating || 0} de 5`;
+});
+
+bookReviewSchema.virtual("helpfulCount").get(function () {
+  return Array.isArray(this.helpfulBy) ? this.helpfulBy.length : 0;
 });
 
 bookReviewSchema.pre("validate", function () {

@@ -89,6 +89,17 @@ const fromMongoose = (err) => {
         };
     }
 
+    if (err.code === 11000) {
+        const campos = err.keyValue ? Object.keys(err.keyValue).join(", ") : "campo único";
+        return {
+            status: 409,
+            body: {
+                error: "Conflict",
+                message: `Ya existe un registro con ese valor único (${campos})`,
+            },
+        };
+    }
+
     if (err.name === "CastError") {
         return {
             status: 400,

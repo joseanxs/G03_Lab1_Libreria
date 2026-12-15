@@ -6,7 +6,12 @@ const HttpError = require("../utils/httpError");
 // (helpfulVotes y replies se llenan por otras operaciones)
 const CAMPOS_PERMITIDOS = ["bookId", "rating", "readingFormat", "title", "comment", "tags"];
 const CAMPOS_EDITABLES = new Set(["rating", "readingFormat", "title", "comment", "tags"]);
-const CAMPOS_ORDENABLES = new Set(["createdAt", "rating", "helpfulVotes"]);
+const CAMPOS_ORDENABLES = {
+  createdAt: "createdAt",
+  rating: "rating",
+  helpfulVotes: "helpfulVotes",
+  helpful: "helpfulVotes",
+};
 const LIMITE_MAXIMO = 50;
 
 // Datos del libro que se muestran junto a las reseñas
@@ -44,8 +49,11 @@ const buildQuery = (query) => {
 
   if (typeof sort !== "string") throw new HttpError(400, "Campo de orden no permitido");
   const direction = sort.startsWith("-") ? -1 : 1;
-  const sortField = direction === -1 ? sort.slice(1) : sort;
-  if (!CAMPOS_ORDENABLES.has(sortField)) throw new HttpError(400, "Campo de orden no permitido");
+  const rawSortField = direction === -1 ? sort.slice(1) : sort;
+  if (!Object.hasOwn(CAMPOS_ORDENABLES, rawSortField)) {
+    throw new HttpError(400, "Campo de orden no permitido");
+  }
+  const sortField = CAMPOS_ORDENABLES[rawSortField];
 
   const filter = {};
   if (bookId !== undefined) filter.bookId = enteroPositivo(bookId, "bookId");
