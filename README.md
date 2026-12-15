@@ -355,6 +355,17 @@ La colección [`postman/G03_LabU2_Hito3.postman_collection.json`](postman/G03_La
 | `DELETE /api/book-reviews/:id/helpful` | Autenticado (`USER` / `ADMIN`) | — | Quita la marca de útil con `$pull` (idempotente) y `$inc` sobre `helpfulVotes`. | `200` `{ reviewId, helpfulCount, markedByMe: false }` · `400` id inválido · `401` sin token · `404` reseña no encontrada |
 | `GET /api/book-reviews?sort=-helpful` *(Reto opcional)* | Público | — | Ordena el listado paginado de reseñas por cantidad de votos útiles de forma descendente (`-helpful`) o ascendente (`helpful`). | `200` `{ data, total, page, limit, pages }` · `400` parámetro inválido |
 
+### Tarjeta B · Estadísticas de reseñas (Pipeline de agregación e índices) · Yostin Sisalema
+
+- **Modelo e índice (`src/models/bookReview.js`):** reutiliza la colección `reviews` (`bookId`, `rating`, `readingFormat`, `tags`, `createdAt`) y su índice compuesto `{ bookId: 1, createdAt: -1, _id: -1 }`. El pipeline recibe `bookId` como `Number` y `from`/`to` como `Date` (porque `aggregate` no realiza conversión implícita de tipos), permitiendo que el `$match` inicial aproveche el índice (`IXSCAN`) antes del `$facet`.
+- **Capas registradas:** `src/repositories/book.repository.js` · `src/repositories/stats.repository.js` · `src/services/stats.service.js` · `src/controllers/stats.controller.js` · `src/routes/book.routes.js` · `src/routes/bookReview.routes.js` (`/stats/monthly` declarada antes de `/:id`).
+- **Documentación del reto opcional (`?groupBy=week` e índice):** [`docs/taller/B.md`](docs/taller/B.md).
+
+| Método y ruta | Rol | Body / Query | Pipeline y reglas | Respuestas |
+|---|---|---|---|---|
+| `GET /api/books/:id/book-reviews/summary` | Público | Query opcional: `from`, `to` (fechas ISO) | Valida el libro en PostgreSQL (`book.repository`) y ejecuta un solo `BookReview.aggregate` con `$match` + `$facet` (`general`, `distribution`, `byReadingFormat`, `topTags` con `$unwind`). Devuelve las 5 estrellas (`1..5`) y los 3 formatos (`FISICO`, `DIGITAL`, `AUDIOLIBRO`) aunque tengan `0`. | `200` `{ book, total, average, lastReviewAt, distribution, byReadingFormat, topTags }` · `400` `:id` inválido, fecha inválida o `from > to` · `404` libro no encontrado |
+| `GET /api/book-reviews/stats/monthly` | Público | Query opcional: `year` (`2000..2100`, por defecto año actual), `bookId` (entero positivo), `groupBy` (`month` o `week`, reto opcional) | Agrupa dentro de MongoDB por `$month` (o `$isoWeek` cuando `groupBy=week`) sobre el rango del año (`createdAt`), ordenado ascendente por periodo. | `200` `{ year, months: [{ month, total, average }] }` (o `{ year, groupBy: "week", weeks: [{ week, total, average }] }`) · `400` `year` fuera de `2000–2100`, `bookId` inválido o `groupBy` no permitido |
+
 
 ## Declaración de uso de IA
 Durante el desarrollo se empleó Gemini para: Interpretar mensajes de error y excepciones, ademas de comprender la causa raíz de fallos puntuales la mayoria de sintaxis.
