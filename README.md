@@ -366,6 +366,14 @@ La colección [`postman/G03_LabU2_Hito3.postman_collection.json`](postman/G03_La
 | `GET /api/books/:id/book-reviews/summary` | Público | Query opcional: `from`, `to` (fechas ISO) | Valida el libro en PostgreSQL (`book.repository`) y ejecuta un solo `BookReview.aggregate` con `$match` + `$facet` (`general`, `distribution`, `byReadingFormat`, `topTags` con `$unwind`). Devuelve las 5 estrellas (`1..5`) y los 3 formatos (`FISICO`, `DIGITAL`, `AUDIOLIBRO`) aunque tengan `0`. | `200` `{ book, total, average, lastReviewAt, distribution, byReadingFormat, topTags }` · `400` `:id` inválido, fecha inválida o `from > to` · `404` libro no encontrado |
 | `GET /api/book-reviews/stats/monthly` | Público | Query opcional: `year` (`2000..2100`, por defecto año actual), `bookId` (entero positivo), `groupBy` (`month` o `week`, reto opcional) | Agrupa dentro de MongoDB por `$month` (o `$isoWeek` cuando `groupBy=week`) sobre el rango del año (`createdAt`), ordenado ascendente por periodo. | `200` `{ year, months: [{ month, total, average }] }` (o `{ year, groupBy: "week", weeks: [{ week, total, average }] }`) · `400` `year` fuera de `2000–2100`, `bookId` inválido o `groupBy` no permitido |
 
+### Tarjeta C · Ranking y mis reseñas (unión de MongoDB y PostgreSQL sin N+1)
+
+- **Capas registradas:** `src/repositories/ranking.repository.js` · `src/repositories/book.repository.js` · `src/services/ranking.service.js` · `src/controllers/ranking.controller.js` · `src/routes/user.routes.js` · `src/routes/book.routes.js` (`/ranking` declarada antes de `/:id`).
+
+| Método y ruta | Rol | Query | Reglas | Respuestas |
+|---|---|---|---|---|
+| `GET /api/books/ranking` | Público | `minReviews` (1), `limit` (5, máx. 50), `category` (nombre) | `$group` en MongoDB ordenado por promedio, total e `_id`; una sola consulta `IN` en PostgreSQL; el límite se aplica después de filtrar. | `200` `{ minReviews, category, data }` · `400` `minReviews` o `limit` no son enteros positivos |
+| `GET /api/users/me/reviews` | Autenticado | `page` (1), `limit` (10, máx. 50) | Reseñas del usuario del token, más recientes primero, con su libro y sin respuestas ni útiles. | `200` `{ data, total, page, limit, pages }` · `400` `page` o `limit` · `401` sin token |
 
 ## Declaración de uso de IA
 Durante el desarrollo se empleó Gemini para: Interpretar mensajes de error y excepciones, ademas de comprender la causa raíz de fallos puntuales la mayoria de sintaxis.
