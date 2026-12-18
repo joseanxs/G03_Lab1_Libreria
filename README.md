@@ -335,3 +335,27 @@ La colección [`postman/G03_LabU2_Hito3.postman_collection.json`](postman/G03_La
   - El grupo definió la arquitectura de capas, el diseño del modelo documental de reseñas y la delimitación del núcleo relacional.
   - La lógica del controlador, servicio y modelo fue escrita e integrada directamente por los integrantes.
   - Se ejecutaron y verificaron manualmente las 16 aserciones de la colección de Postman y la persistencia de documentos en MongoDB Compass.
+
+---
+
+## 6. Taller U2 · Contrato de Endpoints (MongoDB + PostgreSQL)
+
+### Tarjeta A · Respuestas y «útil» (Subdocumentos embebidos y operadores de actualización)
+
+- **Modelo (`src/models/bookReview.js`):**
+  - Subdocumento embebido `replySchema` (con su propio `_id`): `{ userId: Number, author: String, text: String (3..300, trim), createdAt: Date }`.
+  - En `bookReviewSchema`: `replies: [replySchema]` (default `[]`), `helpfulBy: [Number]` (default `[]`), virtual `helpfulCount = helpfulBy.length` y contador sincronizado `helpfulVotes` con `$inc` para habilitar ordenamiento indexado (`?sort=-helpful`).
+- **Capas registradas:** `src/repositories/user.repository.js` · `src/repositories/interaction.repository.js` · `src/services/interaction.service.js` · `src/controllers/interaction.controller.js` · `src/routes/bookReview.routes.js`.
+
+| Método y ruta | Rol | Body | Operación atómica y reglas | Respuestas |
+|---|---|---|---|---|
+| `POST /api/book-reviews/:id/replies` | Autenticado (`USER` / `ADMIN`) | `{ "text": "..." }` | Consulta el nombre del autor en PostgreSQL (`user.repository`, nunca del body) y agrega el subdocumento con `$push` y `runValidators: true` en una sola escritura. | `201` respuesta creada con su `_id` · `400` `text` < 3 o > 300 o `:id` inválido · `401` sin token / usuario inexistente · `404` reseña no encontrada |
+| `DELETE /api/book-reviews/:id/replies/:replyId` | Autor de la respuesta o `ADMIN` | — | Elimina el subdocumento embebido con `$pull` en una sola escritura atómica. | `204` sin contenido · `400` id inválido · `401` sin token · `403` no es autor ni `ADMIN` · `404` reseña o respuesta no encontrada |
+| `PUT /api/book-reviews/:id/helpful` | Autenticado (`USER` / `ADMIN`) | — | Marca la reseña como útil con `$addToSet` (idempotente: marcar dos veces no duplica) y `$inc` sobre `helpfulVotes`. Impide votar la propia reseña. | `200` `{ reviewId, helpfulCount, markedByMe: true }` · `400` id inválido · `401` sin token · `403` es su propia reseña · `404` reseña no encontrada |
+| `DELETE /api/book-reviews/:id/helpful` | Autenticado (`USER` / `ADMIN`) | — | Quita la marca de útil con `$pull` (idempotente) y `$inc` sobre `helpfulVotes`. | `200` `{ reviewId, helpfulCount, markedByMe: false }` · `400` id inválido · `401` sin token · `404` reseña no encontrada |
+| `GET /api/book-reviews?sort=-helpful` *(Reto opcional)* | Público | — | Ordena el listado paginado de reseñas por cantidad de votos útiles de forma descendente (`-helpful`) o ascendente (`helpful`). | `200` `{ data, total, page, limit, pages }` · `400` parámetro inválido |
+
+
+## Declaración de uso de IA
+Durante el desarrollo se empleó Gemini para: Interpretar mensajes de error y excepciones, ademas de comprender la causa raíz de fallos puntuales la mayoria de sintaxis.
+La implementación final y las soluciones aplicadas fueron realizadas y validadas manualmente
