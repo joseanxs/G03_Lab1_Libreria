@@ -5,11 +5,14 @@ const reviewController = require("../controllers/review.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 const bookReviewController = require("../controllers/bookReview.controller");
 const statsController = require("../controllers/stats.controller");
+const rankingController = require("../controllers/ranking.controller");
 const router = Router();
 const onlyAdmin = [authenticateToken, requireRole("ADMIN")];
 
 // Declarar /search antes de /:id para evitar que se interprete como un identificador.
 router.get("/search", categoryController.search);
+
+router.get("/ranking", rankingController.ranking); // Tarjeta C: antes de /:id
 
 router.get("/", bookController.list);
 router.get("/:id", bookController.getById);

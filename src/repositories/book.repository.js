@@ -16,10 +16,14 @@ const findById = (id) =>
     select: PUBLIC_BOOK_SELECT,
   });
 
-const findManyByIds = (ids) =>
+// category (opcional) filtra por nombre a través de la relación N:M
+const findManyByIds = (ids, category) =>
   ids.length
     ? prisma.book.findMany({
-        where: { id: { in: ids } },
+        where: {
+          id: { in: ids },
+          ...(category && { categories: { some: { name: { equals: category, mode: "insensitive" } } } }),
+        },
         select: PUBLIC_BOOK_SELECT,
       })
     : [];

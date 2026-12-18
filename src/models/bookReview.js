@@ -120,6 +120,7 @@ const bookReviewSchema = new mongoose.Schema(
 
 bookReviewSchema.index({ bookId: 1, createdAt: -1, _id: -1 });
 bookReviewSchema.index({ helpfulVotes: -1, _id: -1 });
+bookReviewSchema.index({ "user.userId": 1, createdAt: -1, _id: -1 });
 
 bookReviewSchema.virtual("stars").get(function () {
   return `${this.rating || 0} de 5`;
